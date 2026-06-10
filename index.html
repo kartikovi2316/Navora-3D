@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kartiko | 3D Character Artist</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #09090F;
+      --surface:   #111118;
+      --surface-2: #1A1A24;
+      --border:    #22222E;
+      --text:      #E8E6F4;
+      --muted:     #6E6A85;
+      --a1:        #8B7CF8;   /* lavender */
+      --a2:        #4FAEEA;   /* cyan     */
+      --a3:        #C084FC;   /* violet   */
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 56px 20px 80px;
+    }
+
+    /* Subtle ambient glow at top */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -240px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 700px;
+      height: 700px;
+      background: radial-gradient(circle, rgba(139,124,248,0.07) 0%, transparent 68%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 460px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ────────────────────────────
+       PROFILE
+    ──────────────────────────── */
+    .profile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 40px;
+    }
+
+    .avatar-ring {
+      padding: 2.5px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--a1), var(--a2), var(--a3));
+      margin-bottom: 4px;
+    }
+
+    .avatar {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      background: var(--surface-2);
+      border: 3px solid var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Outfit', sans-serif;
+      font-size: 34px;
+      font-weight: 700;
+      color: var(--a1);
+      /* ── To use a real photo, replace the div with:
+         <img src="photo.jpg" class="avatar" alt="Kartiko" style="object-fit:cover;">
+      ── */
+    }
+
+    .name {
+      font-family: 'Outfit', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.6px;
+      background: linear-gradient(120deg, var(--text) 40%, var(--a1) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .tagline {
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      font-weight: 400;
+      text-align: center;
+    }
+
+    /* ────────────────────────────
+       LINK BUTTONS
+    ──────────────────────────── */
+    .links {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 52px;
+    }
+
+    /* Outer wrapper = the "border" layer */
+    .link-wrap {
+      display: block;
+      padding: 1.5px;
+      border-radius: 14px;
+      background: var(--border);
+      text-decoration: none;
+      transition: background 0.35s ease, transform 0.22s ease, box-shadow 0.35s ease;
+    }
+
+    .link-wrap:hover {
+      background: linear-gradient(135deg, var(--a1), var(--a2), var(--a3));
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(139,124,248,0.15);
+    }
+
+    .link-wrap.disabled {
+      pointer-events: none;
+    }
+
+    /* Inner = the card surface */
+    .link-inner {
+      background: var(--surface);
+      border-radius: 13px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: background 0.35s ease;
+    }
+
+    .link-wrap:hover .link-inner {
+      background: var(--surface-2);
+    }
+
+    /* Platform icon box */
+    .link-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .link-icon svg { width: 20px; height: 20px; }
+
+    .icon-fiverr    { background: rgba(29,191,115,0.10); }
+    .icon-fiverr svg { fill: #1DBF73; }
+
+    .icon-instagram { background: rgba(221,42,123,0.10); }
+    /* gradient fill via SVG defs below */
+
+    .icon-discord   { background: rgba(88,101,242,0.12); }
+    .icon-discord svg { fill: #5865F2; }
+
+    .icon-ghost { background: rgba(110,106,133,0.08); }
+    .icon-ghost svg { fill: var(--muted); }
+
+    /* Text group */
+    .link-text { flex: 1; min-width: 0; }
+
+    .link-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .link-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Arrow indicator */
+    .arrow {
+      color: var(--muted);
+      font-size: 15px;
+      flex-shrink: 0;
+      transition: color 0.3s ease, transform 0.3s ease;
+      line-height: 1;
+    }
+
+    .link-wrap:hover .arrow {
+      color: var(--a1);
+      transform: translateX(3px);
+    }
+
+    /* Dim style for placeholder links */
+    .link-wrap.ghost-1 { opacity: 0.45; }
+    .link-wrap.ghost-2 { opacity: 0.22; }
+
+    /* ────────────────────────────
+       SECTION HEADER
+    ──────────────────────────── */
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      white-space: nowrap;
+    }
+
+    .section-line {
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ────────────────────────────
+       PORTFOLIO GRID
+    ──────────────────────────── */
+    .portfolio-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    /* Outer wrapper = border layer, mirrors .link-wrap */
+    .portfolio-wrap {
+      padding: 1.5px;
+      border-radius: 12px;
+      background: var(--border);
+      transition: background 0.35s ease, transform 0.22s ease, box-shadow 0.35s ease;
+      cursor: pointer;
+    }
+
+    .portfolio-wrap:hover {
+      background: linear-gradient(135deg, var(--a1), var(--a2), var(--a3));
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(139,124,248,0.15);
+    }
+
+    /* Ghost states for placeholder slots */
+    .portfolio-wrap.ghost-1 { opacity: 0.45; pointer-events: none; }
+    .portfolio-wrap.ghost-2 { opacity: 0.25; pointer-events: none; }
+    .portfolio-wrap.ghost-3 { opacity: 0.12; pointer-events: none; }
+
+    /* Inner = image surface, mirrors .link-inner */
+    .portfolio-item {
+      aspect-ratio: 1 / 1;
+      border-radius: 11px;
+      overflow: hidden;
+      position: relative;
+      background: var(--surface);
+      transition: background 0.35s ease;
+    }
+
+    .portfolio-wrap:hover .portfolio-item {
+      background: var(--surface-2);
+    }
+
+    /* Gradient placeholder backgrounds (replace with real images) */
+    .portfolio-wrap:nth-child(1) .portfolio-item { background: linear-gradient(135deg, #181028 0%, #2A1856 50%, #12203A 100%); }
+    .portfolio-wrap:nth-child(2) .portfolio-item { background: linear-gradient(135deg, #0C1E30 0%, #162E44 50%, #0C2230 100%); }
+    .portfolio-wrap:nth-child(3) .portfolio-item { background: linear-gradient(135deg, #1E1030 0%, #3C1850 50%, #180E3A 100%); }
+    .portfolio-wrap:nth-child(4) .portfolio-item { background: linear-gradient(135deg, #101E1E 0%, #183430 50%, #0E2220 100%); }
+    .portfolio-wrap:nth-child(5) .portfolio-item { background: linear-gradient(135deg, #1E1020 0%, #381838 50%, #1C0E2A 100%); }
+    .portfolio-wrap:nth-child(6) .portfolio-item { background: linear-gradient(135deg, #18162A 0%, #26223A 50%, #16142A 100%); }
+
+    /* Shimmer overlay */
+    .portfolio-item::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg,
+        rgba(139,124,248,0.06) 0%,
+        transparent 45%,
+        rgba(79,174,234,0.06) 100%);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Label (shown faint at bottom-left) */
+    .portfolio-item::after {
+      content: attr(data-label);
+      position: absolute;
+      bottom: 8px;
+      left: 10px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 10px;
+      font-weight: 500;
+      color: rgba(255,255,255,0.18);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Real images inside portfolio items */
+    .portfolio-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Ghost placeholder slot styling */
+    .portfolio-item--ghost {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--surface) !important;
+    }
+
+    .portfolio-item--ghost .ghost-icon {
+      font-size: 22px;
+      opacity: 0.25;
+      line-height: 1;
+    }
+
+    .portfolio-item--ghost .ghost-text {
+      font-family: 'Outfit', sans-serif;
+      font-size: 9px;
+      font-weight: 500;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      opacity: 0.6;
+    }
+
+    /* ────────────────────────────
+       FOOTER
+    ──────────────────────────── */
+    .footer {
+      margin-top: 52px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.3px;
+    }
+
+    /* ────────────────────────────
+       HIDDEN SVG DEFS (gradients)
+    ──────────────────────────── */
+    .svg-defs {
+      position: absolute;
+      width: 0;
+      height: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    /* ────────────────────────────
+       RESPONSIVE
+    ──────────────────────────── */
+    @media (max-width: 380px) {
+      .portfolio-grid { grid-template-columns: repeat(2, 1fr); }
+      .name { font-size: 24px; }
+      body { padding-top: 40px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+        transform: none !important;
+      }
+    }
+
+    /* ────────────────────────────
+       LIGHTBOX
+    ──────────────────────────── */
+    .lightbox-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(5, 5, 10, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+
+    .lightbox-overlay.active {
+      display: flex;
+      animation: lb-fade-in 0.25s ease;
+    }
+
+    @keyframes lb-fade-in {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    .lightbox-card {
+      position: relative;
+      max-width: min(560px, 92vw);
+      width: 100%;
+      cursor: default;
+      animation: lb-scale-in 0.28s cubic-bezier(0.34,1.3,0.64,1);
+    }
+
+    @keyframes lb-scale-in {
+      from { transform: scale(0.88); opacity: 0; }
+      to   { transform: scale(1);    opacity: 1; }
+    }
+
+    /* gradient border ring around lightbox image */
+    .lightbox-frame {
+      padding: 2px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--a1), var(--a2), var(--a3));
+    }
+
+    .lightbox-image-wrap {
+      border-radius: 15px;
+      overflow: hidden;
+      aspect-ratio: 1 / 1;
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lightbox-image-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* placeholder shown when no real image */
+    .lightbox-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .lightbox-placeholder-icon {
+      font-size: 40px;
+      opacity: 0.25;
+    }
+
+    .lightbox-placeholder-text {
+      font-family: 'Outfit', sans-serif;
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+    }
+
+    .lightbox-label {
+      margin-top: 14px;
+      text-align: center;
+      font-family: 'Outfit', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      letter-spacing: 0.3px;
+    }
+
+    /* Close button */
+    .lightbox-close {
+      position: absolute;
+      top: -14px;
+      right: -14px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.2s, border-color 0.2s, background 0.2s;
+      z-index: 1;
+    }
+
+    .lightbox-close:hover {
+      color: var(--text);
+      border-color: var(--a1);
+      background: var(--surface);
+    }
+
+    /* Arrow nav buttons */
+    .lightbox-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.2s, border-color 0.2s;
+      z-index: 1;
+    }
+
+    .lightbox-nav:hover {
+      color: var(--text);
+      border-color: var(--a1);
+    }
+
+    .lightbox-prev { left: -52px; }
+    .lightbox-next { right: -52px; }
+
+    /* On small screens hide side arrows, use tap zones instead */
+    @media (max-width: 520px) {
+      .lightbox-prev { left: -44px; }
+      .lightbox-next { right: -44px; }
+      .lightbox-nav { width: 32px; height: 32px; font-size: 15px; }
+    }
+
+    @media (max-width: 420px) {
+      .lightbox-prev, .lightbox-next { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── SVG gradient definitions ── -->
+<svg class="svg-defs" aria-hidden="true">
+  <defs>
+    <linearGradient id="ig-gradient" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%"   stop-color="#F58529"/>
+      <stop offset="45%"  stop-color="#DD2A7B"/>
+      <stop offset="100%" stop-color="#8134AF"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<div class="container">
+
+  <!-- ── PROFILE ── -->
+  <div class="profile">
+    <div class="avatar-ring">
+      <!--
+      Ganti dengan Huruf Saja:
+      <div class="avatar">N</div>
+      -->
+        <img src="Logo Fiverr.jpg" class="avatar" alt="Navora" style="object-fit:cover;">
+      
+    </div>
+    <h1 class="name">Navora</h1>
+    <p class="tagline">3D Character Artist &nbsp;·&nbsp; Low Poly &amp; Stylized</p>
+  </div>
+
+  <!-- ── LINKS ── -->
+  <nav class="links" aria-label="Links">
+
+    <!-- Fiverr -->
+    <a href="https://www.fiverr.com/ksa3dcreative"
+       target="_blank" rel="noopener noreferrer"
+       class="link-wrap"
+       aria-label="Fiverr — pesan jasa 3D character modeling">
+      <div class="link-inner">
+        <div class="link-icon icon-fiverr">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M23.004 15.588a.995.995 0 1 0 .002-1.99.995.995 0 0 0-.002 1.99zM22.007 11.883h-1.329C19.932 7.833 17.5 5.62 13.5 5.47V4h-2v1.47C7.5 5.62 5.068 7.833 4.322 11.883H2.993v2h1.329C5.068 18.167 7.5 20.38 11.5 20.53V22h2v-1.47c4-.15 6.432-2.363 7.178-6.413h1.329v-2zm-9.507 5.645v-5.645H11.5v5.645C9.172 17.088 7.31 15.4 6.993 13.883H8v-2H6.993C7.31 10.367 9.172 8.68 11.5 8.226v5.657h1V8.226c2.328.454 4.19 2.14 4.507 3.657H16v2h1.007c-.317 1.517-2.179 3.205-4.507 3.645z"/>
+          </svg>
+        </div>
+        <div class="link-text">
+          <div class="link-title">Fiverr</div>
+          <div class="link-sub">Order 3D character modeling</div>
+        </div>
+        <span class="arrow" aria-hidden="true">→</span>
+      </div>
+    </a>
+
+    <!-- Instagram -->
+    <a href="https://www.instagram.com/navora_3d"
+       target="_blank" rel="noopener noreferrer"
+       class="link-wrap"
+       aria-label="Instagram — proses & karya 3D">
+      <div class="link-inner">
+        <div class="link-icon icon-instagram">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path fill="url(#ig-gradient)" d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+          </svg>
+        </div>
+        <div class="link-text">
+          <div class="link-title">Instagram</div>
+          <div class="link-sub">Behind the scenes &amp; WIP</div>
+        </div>
+        <span class="arrow" aria-hidden="true">→</span>
+      </div>
+    </a>
+
+    <!-- Discord -->
+    <a href="https://discord.gg/J7AjWwZf"
+       target="_blank" rel="noopener noreferrer"
+       class="link-wrap"
+       aria-label="Discord — chat & komunitas">
+      <div class="link-inner">
+        <div class="link-icon icon-discord">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057.1 18.08.114 18.1.132 18.11a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+          </svg>
+        </div>
+        <div class="link-text">
+          <div class="link-title">Discord</div>
+          <div class="link-sub">Chat &amp; komunitas</div>
+        </div>
+        <span class="arrow" aria-hidden="true">→</span>
+      </div>
+    </a>
+
+    <!--
+      ════════════════════════════════════
+      PLACEHOLDER LINKS — siap diisi nanti
+      Untuk mengaktifkan:
+        1. Ganti href="#" dengan URL asli
+        2. Hapus class "ghost-1" / "ghost-2"
+        3. Hapus style="pointer-events:none"
+        4. Update link-title & link-sub
+      ════════════════════════════════════
+    -->
+    <a href="#" class="link-wrap ghost-1 disabled" aria-hidden="true">
+      <div class="link-inner">
+        <div class="link-icon icon-ghost">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"/>
+          </svg>
+        </div>
+        <div class="link-text">
+          <div class="link-title">Coming Soon</div>
+          <div class="link-sub">Link baru dalam waktu dekat</div>
+        </div>
+        <span class="arrow" aria-hidden="true">→</span>
+      </div>
+    </a>
+
+    <a href="#" class="link-wrap ghost-2 disabled" aria-hidden="true">
+      <div class="link-inner">
+        <div class="link-icon icon-ghost">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"/>
+          </svg>
+        </div>
+        <div class="link-text">
+          <div class="link-title">Coming Soon</div>
+          <div class="link-sub">Link baru dalam waktu dekat</div>
+        </div>
+        <span class="arrow" aria-hidden="true">→</span>
+      </div>
+    </a>
+
+  </nav>
+
+  <!-- ── PORTFOLIO ── -->
+  <div class="section-header">
+    <span class="section-title">Portfolio</span>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="portfolio-grid">
+    <!--
+      ════════════════════════════════════════════
+      Untuk menampilkan gambar asli, isi .portfolio-item dengan tag <img>:
+
+        <div class="portfolio-wrap">
+          <div class="portfolio-item" data-label="Nama Model">
+            <img src="renders/nama-file.jpg" alt="Deskripsi model">
+          </div>
+        </div>
+
+      Untuk mengaktifkan slot ghost:
+        1. Hapus class "ghost-1" / "ghost-2" / "ghost-3" dari .portfolio-wrap
+        2. Ganti konten .portfolio-item dengan <img> asli
+        3. Hapus class "portfolio-item--ghost" dari .portfolio-item
+      ════════════════════════════════════════════
+    -->
+
+    <!-- Slot 1–6: Portfolio aktif -->
+    <div class="portfolio-wrap">
+      <div class="portfolio-item" data-label="Motorcross Rider Modular without Helmet">
+        <img src="Motorcross Rider 2.1.png" alt="Motorcross Rider Modular without Helmet">
+      </div>
+    </div>
+    <div class="portfolio-wrap">
+      <div class="portfolio-item" data-label="Motorcross Rider Modular with Helmet">
+        <img src="Motorcross Rider.png" alt="Motorcross Rider Modular with Helmet">
+      </div>
+    </div>
+    <div class="portfolio-wrap">
+      <div class="portfolio-item" data-label="Rigging Model">
+        <img src="RIG.png" alt="Rigging Model">
+      </div>
+    </div>
+    <div class="portfolio-wrap">
+      <div class="portfolio-item" data-label="Model 4"></div>
+    </div>
+    <div class="portfolio-wrap">
+      <div class="portfolio-item" data-label="Model 5"></div>
+    </div>
+    <div class="portfolio-wrap">
+      <div class="portfolio-item" data-label="Model 6"></div>
+    </div>
+
+    <!-- Slot 7–9: Placeholder — siap diaktifkan nanti -->
+    <div class="portfolio-wrap ghost-1">
+      <div class="portfolio-item portfolio-item--ghost">
+        <span class="ghost-icon">＋</span>
+        <span class="ghost-text">Coming Soon</span>
+      </div>
+    </div>
+    <div class="portfolio-wrap ghost-2">
+      <div class="portfolio-item portfolio-item--ghost">
+        <span class="ghost-icon">＋</span>
+        <span class="ghost-text">Coming Soon</span>
+      </div>
+    </div>
+    <div class="portfolio-wrap ghost-3">
+      <div class="portfolio-item portfolio-item--ghost">
+        <span class="ghost-icon">＋</span>
+        <span class="ghost-text">Coming Soon</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── FOOTER ── -->
+  <footer class="footer">
+    <p>© 2026 Navora &nbsp;·&nbsp; 3D Character Modeling</p>
+  </footer>
+
+</div>
+
+<!-- ══════════════════════════════
+     LIGHTBOX OVERLAY
+══════════════════════════════ -->
+<div class="lightbox-overlay" id="lightbox" role="dialog" aria-modal="true" aria-label="Portfolio preview">
+  <div class="lightbox-card" id="lightbox-card">
+
+    <button class="lightbox-close" id="lb-close" aria-label="Tutup">✕</button>
+
+    <button class="lightbox-nav lightbox-prev" id="lb-prev" aria-label="Sebelumnya">‹</button>
+    <button class="lightbox-nav lightbox-next" id="lb-next" aria-label="Berikutnya">›</button>
+
+    <div class="lightbox-frame">
+      <div class="lightbox-image-wrap" id="lb-content">
+        <!-- filled by JS -->
+      </div>
+    </div>
+
+    <p class="lightbox-label" id="lb-label"></p>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const overlay   = document.getElementById('lightbox');
+    const content   = document.getElementById('lb-content');
+    const labelEl   = document.getElementById('lb-label');
+    const btnClose  = document.getElementById('lb-close');
+    const btnPrev   = document.getElementById('lb-prev');
+    const btnNext   = document.getElementById('lb-next');
+
+    /* Only select active (non-ghost) portfolio items */
+    const wraps = Array.from(document.querySelectorAll(
+      '.portfolio-wrap:not(.ghost-1):not(.ghost-2):not(.ghost-3)'
+    ));
+    const items = wraps.map(w => w.querySelector('.portfolio-item'));
+    let current = 0;
+
+    if (items.length === 0) return;
+
+    /* ── open ── */
+    function open(index) {
+      current = index;
+      render();
+      overlay.classList.add('active');
+      document.body.style.overflow = 'hidden';
+      btnClose.focus();
+    }
+
+    /* ── close ── */
+    function close() {
+      overlay.classList.remove('active');
+      document.body.style.overflow = '';
+      wraps[current].focus();
+    }
+
+    /* ── render current item ── */
+    function render() {
+      const item  = items[current];
+      const label = item.dataset.label || ('Model ' + (current + 1));
+      const img   = item.querySelector('img');
+
+      content.innerHTML = '';
+
+      if (img) {
+        const clone = img.cloneNode();
+        clone.style.cssText = 'width:100%;height:100%;object-fit:contain;display:block;';
+        content.appendChild(clone);
+      } else {
+        /* Placeholder — mirror gradient background */
+        const ph = document.createElement('div');
+        ph.className = 'lightbox-placeholder';
+        ph.style.background = getComputedStyle(item).background;
+        ph.innerHTML = `
+          <span class="lightbox-placeholder-icon">🎨</span>
+          <span class="lightbox-placeholder-text">Belum ada gambar · Ganti dengan render asli</span>`;
+        content.appendChild(ph);
+      }
+
+      labelEl.textContent = label;
+
+      btnPrev.style.opacity = current === 0              ? '0.25' : '1';
+      btnNext.style.opacity = current === items.length-1 ? '0.25' : '1';
+    }
+
+    /* ── navigation ── */
+    function prev() { if (current > 0)              { current--; render(); } }
+    function next() { if (current < items.length-1) { current++; render(); } }
+
+    /* ── attach events to each active wrap ── */
+    wraps.forEach((wrap, i) => {
+      wrap.setAttribute('tabindex', '0');
+      wrap.setAttribute('role', 'button');
+      wrap.setAttribute('aria-label',
+        'Buka preview ' + (items[i].dataset.label || 'Model ' + (i + 1)));
+
+      wrap.addEventListener('click', () => open(i));
+      wrap.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(i); }
+      });
+    });
+
+    btnClose.addEventListener('click', close);
+    btnPrev.addEventListener('click', e => { e.stopPropagation(); prev(); });
+    btnNext.addEventListener('click', e => { e.stopPropagation(); next(); });
+
+    overlay.addEventListener('click', e => {
+      if (e.target === overlay) close();
+    });
+
+    document.addEventListener('keydown', e => {
+      if (!overlay.classList.contains('active')) return;
+      if (e.key === 'Escape')     close();
+      if (e.key === 'ArrowLeft')  prev();
+      if (e.key === 'ArrowRight') next();
+    });
+  })();
+</script>
+</body>
+</html>
